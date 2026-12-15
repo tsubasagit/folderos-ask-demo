@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>聞いて探す（試作中）| FolderOS</title>
+<style>
+:root{--primary:#3d6f94;--hover:#2f5f85;--soft:#eaf2f8;--navy:#1e293b;--line:#d5dbe3;--muted:#5b6b82;--bg:#f8fafc}
+*{box-sizing:border-box}
+body{margin:0;color:var(--navy);background:#fff;font:16px/1.75 "Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.notice{background:#fff7e0;border-bottom:1px solid #ecd9a0;font-size:14px;padding:8px 0}
+header{padding:40px 0 24px}
+h1{font-size:clamp(26px,4.4vw,38px);line-height:1.35;margin:0 0 10px;text-wrap:balance}
+header p{margin:0;max-width:50em;text-wrap:pretty}
+h2{font-size:22px;margin:0 0 14px}
+/* アプリの窓 */
+.win{border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 12px 36px rgba(30,41,59,.12);background:#fff}
+.addr{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#eef1f5;font-size:14px}
+.addr span{flex:1;min-width:0;background:#fff;border:1px solid var(--line);border-radius:7px;padding:5px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.body{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:520px}
+.side{border-right:1px solid var(--line);padding:14px 12px;font-size:14px}
+.side b{display:block;font-size:13px;color:var(--muted);margin:0 0 6px 6px}
+.side div{padding:5px 10px;border-radius:7px}
+.side .on{background:var(--soft);color:var(--primary);font-weight:600}
+.side div+b{margin-top:18px}
+.bar{border-bottom:1px solid var(--line);background:var(--bg);padding:7px 14px}
+.switch{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.switch button{border:0;background:none;padding:5px 16px;font-size:14px}
+.switch button+button{border-left:1px solid var(--line)}
+.switch [aria-pressed=true]{background:var(--soft);color:var(--primary);font-weight:700}
+.pane{padding:20px 22px 26px}
+.pane label{display:block;font-weight:700;margin-bottom:8px}
+form{display:flex;gap:8px}
+form input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 14px;font-size:16px}
+.go{height:44px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;padding:0 22px;white-space:nowrap}
+.go:hover{background:var(--hover)}
+.small{font-size:13px;color:var(--muted);margin:8px 0 0}
+.try{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.try button{border:1px solid var(--line);background:#fff;color:var(--primary);border-radius:8px;padding:7px 12px;font-size:14px;text-align:left}
+.try button:hover,.open:hover{border-color:var(--primary)}
+.try [aria-pressed=true]{background:var(--soft);border-color:var(--primary);font-weight:600}
+h3{font-size:14px;color:var(--muted);margin:22px 0 2px}
+.hit{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+.hit>div{flex:1;min-width:0}
+.name{font-weight:700;color:var(--primary);overflow-wrap:anywhere}
+.name.sys{color:var(--navy)}
+.place,.why{font-size:13.5px;color:var(--muted)}
+.open{border:1px solid var(--line);background:#fff;color:var(--primary);border-radius:8px;padding:5px 12px;font-size:14px;white-space:nowrap}
+.tag{font-size:13px;color:var(--muted);white-space:nowrap;padding-top:4px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line);padding:6px 10px}
+td{padding:7px 10px;border-bottom:1px solid #eef1f5}
+td:first-child{overflow-wrap:anywhere}
+tr.sel td{background:var(--soft);box-shadow:inset 0 1px var(--primary),inset 0 -1px var(--primary)}
+td button{border:0;background:none;padding:0;text-align:left;color:var(--primary);font-weight:600}
+/* 説明 */
+section{padding:44px 0 0}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.cols h3{font-size:17px;color:var(--navy);margin:0 0 6px;line-height:1.5}
+.cols p{margin:0;font-size:15px}
+ul{margin:0;padding-left:1.3em}li{margin:6px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+footer{margin-top:52px;padding:22px 0 34px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+footer a{color:var(--primary)}
+@media(max-width:760px){.body{grid-template-columns:minmax(0,1fr);min-height:0}.side{display:none}.cols,.two{grid-template-columns:1fr;gap:24px}.pane{padding:16px}.hit{flex-direction:column;gap:6px}.go{padding:0 16px}.date{display:none}}
+</style>
+</head>
+<body>
+<div class="notice"><div class="wrap">試作中の機能の見本です。画面の動きだけを再現しています。会社名・書類はすべて架空です。</div></div>
+<div class="wrap">
+<header>
+  <h1>「あの書類、どこ？」と聞くと、場所が返る</h1>
+  <p>書類の名前を覚えていなくても、人に聞くときの言葉で探せます。書類の場所も、社内システムの入口も、ひとつの欄から聞けます。</p>
+</header>
+
+<main>
+<div class="win" aria-label="FolderOS の画面の見本">
+  <div class="addr"><span id="addr">あおば製作所（架空）</span></div>
+  <div class="body">
+    <div class="side" aria-hidden="true"><b>よく使う場所</b><div>デスクトップ</div><div>ダウンロード</div><b>会社フォルダ</b><div class="on">あおば製作所（架空）</div></div>
+    <div>
+      <div class="bar"><span class="switch" role="group" aria-label="探し方">
+        <button id="m-list" aria-pressed="false">一覧</button><button id="m-ask" aria-pressed="true">聞いて探す</button></span></div>
+      <div class="pane" id="p-ask">
+        <form id="f"><input id="q" aria-label="探したいこと" placeholder="下の質問を押してください" autocomplete="off" maxlength="200"><button class="go">探す</button></form>
+        <p class="small">この PC の中だけで探します。書類も質問も外へ送りません。</p>
+        <div class="try" id="try" aria-label="質問の例"></div>
+        <div id="out" aria-live="polite"></div>
+      </div>
+      <div class="pane" id="p-list" hidden></div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <h2>大事にしていること</h2>
+  <div class="cols">
+    <div><h3>AI が見るのは、会社が決めたフォルダの中だけ</h3><p>その外の書類は AI に渡りません。AI の判断に任せず、プログラムの側で止めています。</p></div>
+    <div><h3>実在する書類だけを返す</h3><p>AI は、実際にある書類の名前から選ぶだけです。無い書類を「あります」とは言いません。</p></div>
+    <div><h3>いまのシステムはそのまま</h3><p>SharePoint や経費システムは置き換えません。「何を知りたいときは、どこを開くか」を表に1枚書いておくと、その場所を案内します。</p></div>
+  </div>
+</section>
+
+<section class="two">
+  <div><h2>1月に改善を進めること</h2>
+    <ul><li>現場の方の実際の聞き方で、当たりやすくする</li><li>書類が数千件を超えても、見つかるようにする</li><li>システムの案内の表を、書きやすくする</li></ul></div>
+  <div><h2>いまはできないこと</h2>
+    <ul><li>CAD とスキャン図面の中身を探す（ファイル名では探せます）</li><li>Excel の数字だけのセルを探す</li><li>SharePoint の中の書類を直接探す（入口の案内までです）</li></ul></div>
+</section>
+</main>
+<footer>FolderOS は株式会社AppTalentHub が開発しています。この機能は試作中で、提供の時期は決まっていません。<br><a href="https://folderos.ai/">FolderOS について</a></footer>
+</div>
+<script>
+const CO="あおば製作所（架空）";
+const D={
+ q1:{q:"2025年に山手食品に出した見積はどこ？",hits:[["見積書_Q-2510-08_山手食品.xlsx","01_見積/2025","山手食品・見積・2025"],["見積台帳_2025-2026.pptx","01_見積","山手食品・見積・2025"]],ai:[["問い合わせメモ_山手食品_更新の相談.docx","01_見積"]]},
+ q2:{q:"部品が片側に寄ってしまうクレームの報告書は？",hits:[["不具合報告書_2026-12.docx","04_品質","部品・片側・報告書"]],ai:[["お客様への報告_位置ずれの対策.docx","04_品質"],["検査手順書_第3版.docx","04_品質"]]},
+ q3:{q:"生産がどこまで進んだか見たい",sys:[["生産の進み具合・工程","社内の SharePoint「生産管理」リスト ・ 製造番号で絞り込む"]]},
+ q4:{q:"立て替えた電車代はどこで申請する？",sys:[["経費精算・立て替えの申請","経費精算システム ・ 締め日は毎月末"]]}
+};
+const F={
+ "":["01_見積/","02_仕様書/","03_図面/","04_品質/","05_出荷/","06_経理/","システムの案内板.csv"],
+ "01_見積":["2025/","2026/","見積台帳_2025-2026.pptx","問い合わせメモ_山手食品_更新の相談.docx"],
+ "01_見積/2025":["見積書_Q-2507-21_東野運輸.xlsx","見積書_Q-2510-08_山手食品.xlsx"],
+ "01_見積/2026":["見積書_Q-2611-05_山手食品.xlsx"],
+ "02_仕様書":["仕様書_搬送部品A.docx"],"03_図面":["図面管理台帳.xlsx"],
+ "04_品質":["お客様への報告_位置ずれの対策.docx","検査手順書_第3版.docx","不具合報告書_2026-12.docx"],
+ "05_出荷":["出荷実績_2026-12.csv"],"06_経理":["請求書_山手食品_2026-11.xlsx"]
+};
+const $=(i)=>document.getElementById(i);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+const KIND={xlsx:"Excel",docx:"Word",pptx:"PowerPoint",csv:"表"};
+let timer=0,here="";
+for(const k in D){const b=el("button","",D[k].q);b.type="button";b.dataset.k=k;b.setAttribute("aria-pressed","false");b.onclick=()=>{$("q").value=D[k].q;ask(k)};$("try").append(b)}
+$("f").onsubmit=(e)=>{e.preventDefault();const v=$("q").value.trim();if(v)ask(Object.keys(D).find((k)=>D[k].q===v))};
+function doc([n,dir,why]){const h=el("div","hit"),d=el("div");d.append(el("div","name",n),el("div","place",dir.replaceAll("/"," › ")));if(why)d.append(el("div","why","当たった言葉: "+why));const b=el("button","open","場所を開く");b.onclick=()=>{mode("list");list(dir,n)};h.append(d,b);return h}
+function ask(k){
+ clearTimeout(timer);const o=$("out");o.replaceChildren();
+ for(const b of $("try").children)b.setAttribute("aria-pressed",String(b.dataset.k===k));
+ const r=D[k];
+ if(!r){o.append(el("p","small","この見本では、上の4つの質問だけが動きます。"));return}
+ if(r.sys){o.append(el("h3","","書類の外にある場所（システムの案内）"));for(const[a,b]of r.sys){const h=el("div","hit"),d=el("div");d.append(el("div","name sys",a),el("div","place",b));h.append(d,el("span","tag","押すとブラウザで開きます"));o.append(h)}return}
+ o.append(el("h3","","書類の場所"),...r.hits.map(doc));
+ const w=el("p","small","言葉の違う書類も、この PC の AI で探しています…（実際は数秒かかります）");o.append(w);
+ timer=setTimeout(()=>{w.remove();o.append(el("h3","","言葉は違うが、近そうな書類（この PC の AI が名前から選びました）"),...r.ai.map(doc))},1400);
+}
+function mode(m){const a=m==="ask";$("p-ask").hidden=!a;$("p-list").hidden=a;$("m-ask").setAttribute("aria-pressed",String(a));$("m-list").setAttribute("aria-pressed",String(!a));if(a)$("addr").textContent=CO;else list(here)}
+function list(dir,sel){
+ here=dir;$("addr").textContent=[CO,...(dir?dir.split("/"):[])].join(" › ");
+ const t=el("table"),hr=el("tr");hr.append(el("th","","名前"),el("th","","種類"));t.append(hr);
+ const row=(n,kind,go)=>{const r=el("tr",n===sel?"sel":""),c=el("td");if(go){const b=el("button","",n);b.onclick=go;c.append(b)}else c.textContent=n;r.append(c,el("td","",kind));t.append(r)};
+ if(dir)row("上の階層へ","",()=>list(dir.split("/").slice(0,-1).join("/")));
+ for(const f of F[dir])f.endsWith("/")?row(f.slice(0,-1),"フォルダ",()=>list((dir?dir+"/":"")+f.slice(0,-1))):row(f,KIND[f.split(".").pop()]);
+ $("p-list").replaceChildren(t);
+}
+$("m-ask").onclick=()=>mode("ask");$("m-list").onclick=()=>mode("list");
+$("q").value=D.q1.q;ask("q1");
+</script>
+</body>
+</html>
